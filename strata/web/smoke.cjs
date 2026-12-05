@@ -203,11 +203,22 @@ async function touchDrag(cdp, points, steps = 12) {
 
     // 4. Survival mode.
     const player = () => page.evaluate(() => [Module._mb_player_state(), Module._mb_player_species(), Module._mb_player_energy()]);
+    // Embodying resumes the clock and the cell burns energy every tick, so a
+    // later read can land just under the starting value on a slow runner.
+    // A listener added after the page's own one runs in the same click
+    // dispatch, so it reads the energy at the moment of embodiment.
+    await page.evaluate(() => {
+        window.mbEmbodyEnergy = null;
+        document.querySelector('[data-embody="2"]').addEventListener('click', () => {
+            window.mbEmbodyEnergy = Module._mb_player_energy();
+        }, { once: true });
+    });
     await tap('[data-embody="2"]');
     await page.waitForFunction(() => window.mbPlayerState && window.mbPlayerState() === 1, null, { timeout: 30000 });
     let [pState, pSpecies, pEnergy] = await player();
     check(pState === 1 && pSpecies === 2, `the Cross-feeder button embodies a cross-feeder (state ${pState}, species ${pSpecies})`);
-    check(pEnergy >= 700, `the embodied cell starts with at least 700 energy (${pEnergy.toFixed(0)})`);
+    pEnergy = await page.evaluate(() => window.mbEmbodyEnergy);
+    check(pEnergy !== null && pEnergy >= 700, `the embodied cell starts with at least 700 energy (${pEnergy === null ? "not read" : pEnergy.toFixed(0)})`);
     check(await page.locator('#pad').isVisible(), 'the Dash and Toxin buttons appear');
     check(await page.locator('[data-embody="2"]').getAttribute('aria-pressed') === 'true', 'the Cross-feeder button shows it is pressed');
     await settle();
