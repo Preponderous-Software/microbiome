@@ -64,8 +64,8 @@ std::vector<Location*> Microbiome::getAdjacentLocations(Location& location) {
     int x = location.getX();
     int y = location.getY();
     // The grid's locations run from 0 to size - 1 on each axis. Neighbours past the edge are
-    // skipped here rather than looked up: env-lib-cpp reports a missing location by throwing a
-    // heap-allocated exception, and catching one for every edge lookup leaked it each tick.
+    // skipped here rather than looked up: env-lib-cpp reports a missing location by throwing
+    // std::runtime_error, and an exception for every edge lookup on every tick is needless cost.
     const int size = getGrid()->getSize();
     int offsets[4][2] = {{0, -1}, {1, 0}, {0, 1}, {-1, 0}};
     for (auto& offset : offsets) {
