@@ -9,9 +9,9 @@ PROJECT_FILES="src/microorganism.cpp src/microbiome.cpp src/appConfig.cpp src/lo
 ENVLIBCPP_FILES="env-lib-cpp/src/entity.cpp env-lib-cpp/src/environment.cpp env-lib-cpp/src/grid.cpp env-lib-cpp/src/location.cpp"
 
 mkdir -p web/build
-# -fexceptions: env-lib-cpp signals "no location at these coordinates" by
-# throwing, and Microbiome catches it at the grid edge, so exception catching
-# must stay on (Emscripten disables it by default).
+# -fexceptions: env-lib-cpp signals a missing location by throwing
+# std::runtime_error, so exception catching stays on (Emscripten disables it by
+# default); Microbiome bounds-checks grid edges rather than relying on it.
 em++ -O2 -std=c++17 -fexceptions \
     src/browser.cpp $PROJECT_FILES $ENVLIBCPP_FILES \
     -sALLOW_MEMORY_GROWTH=1 \
