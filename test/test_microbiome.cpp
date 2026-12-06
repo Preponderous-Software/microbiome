@@ -14,6 +14,7 @@
 #include <fstream>
 #include <set>
 #include <sstream>
+#include <stdexcept>
 #include <string>
 #include <unistd.h>
 #include <vector>
@@ -224,6 +225,17 @@ TEST_CASE("A new microbiome places size x entityFactor living microorganisms on 
         REQUIRE(microbiome.isMicroorganismPresent((int) i));
     }
     REQUIRE_FALSE(microbiome.isMicroorganismPresent(12));
+}
+
+// env-lib-cpp reports a missing location by throwing std::runtime_error by value, so a caller can
+// catch it as `const std::exception&` like every other error in this codebase. Pins from before
+// env-lib-cpp's throw-by-value fix threw a heap-allocated pointer, which no such handler caught.
+TEST_CASE("Looking up a location off the microbiome's grid throws std::runtime_error by value", "[microbiome]") {
+    Microbiome microbiome(0, "Test Microbiome", 3, 1);
+
+    REQUIRE_THROWS_AS(microbiome.getGrid()->getLocationByCoordinates(3, 0), std::runtime_error);
+    REQUIRE_THROWS_AS(microbiome.getGrid()->getLocationByCoordinates(0, -1), std::runtime_error);
+    REQUIRE_THROWS_AS(microbiome.getGrid()->getLocation("no-such-location"), std::runtime_error);
 }
 
 // addMicroorganism() tracks a microorganism without placing it on the grid, which is exactly the
