@@ -38,9 +38,11 @@ class MicrobiomeApplication {
  * parses argc/argv (`--record <path.usda>`, `--seed <N>`, `--colony <poor|rich>`,
  * which enables the branching-colony scenario), seeds rand(), runs
  * a MicrobiomeApplication with `config` and returns the exit status (2 with a
- * usage message on `err` for any other arguments). `onStarted` is called once
- * the arguments are accepted and before any simulation runs; main() sends its
- * usage report from there, so the tests, which pass none, report nothing.
+ * usage message on `err` for any other arguments; 1 with the reason on `err` if
+ * the `--record` path cannot be written, which is checked before anything runs,
+ * or if the run fails). `onStarted` is called once the arguments are accepted
+ * and before any simulation runs; main() sends its usage report from there, so
+ * the tests, whose callbacks never do, report nothing.
  */
 int runConsoleApp(int argc, char** argv, std::ostream& out, std::ostream& err,
                   AppConfig config = AppConfig(), const std::function<void()>& onStarted = nullptr);
