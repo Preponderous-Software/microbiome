@@ -10,6 +10,7 @@
 #include <fstream>
 #include <sstream>
 #include <string>
+#include <sys/stat.h>
 #include <unistd.h>
 #include <vector>
 
@@ -168,6 +169,56 @@ TEST_CASE("--record and --seed can be given together", "[app][usd]") {
     std::remove(path.c_str());
     REQUIRE(contains(out.str(), "Seed: 7 "));
     REQUIRE(countOccurrences(out.str(), "ticks of simulation 1 to " + path) == 1);
+}
+
+TEST_CASE("--record to a path that cannot be written fails before any simulation runs", "[app][usd]") {
+    // A file in a directory that does not exist, and a path that is a directory.
+    for (const std::string& path : {temporaryPath() + "/run.usda", std::string("/tmp")}) {
+        std::ostringstream out, err;
+        INFO("path: " << path);
+        REQUIRE(runWith({"--record", path}, out, err, smallConfig(2)) == 1);
+        REQUIRE(err.str() == "Cannot write a recording to " + path + "\n");
+        REQUIRE(out.str().empty());
+    }
+}
+
+TEST_CASE("A recording that can no longer be written exits with status 1", "[app][usd]") {
+    std::string path = temporaryPath();
+    std::vector<std::string> arguments = {"mb_app", "--record", path};
+    std::vector<char*> argv;
+    for (std::string& argument : arguments) argv.push_back(&argument[0]);
+    std::ostringstream out, err;
+
+    // The path is fine when the arguments are checked; a directory then takes its place.
+    int status = runConsoleApp(3, argv.data(), out, err, smallConfig(2),
+                               [&path]() { REQUIRE(mkdir(path.c_str(), 0755) == 0); });
+    rmdir(path.c_str());
+
+    REQUIRE(status == 1);
+    REQUIRE(contains(err.str(), path));
+    REQUIRE_FALSE(contains(out.str(), "Recorded "));
+}
+
+TEST_CASE("Checking the --record path leaves an existing recording alone", "[app][usd]") {
+    std::string path = temporaryPath();
+    std::ofstream(path) << "earlier recording";
+    std::vector<std::string> arguments = {"mb_app", "--record", path};
+    std::vector<char*> argv;
+    for (std::string& argument : arguments) argv.push_back(&argument[0]);
+    std::ostringstream out, err;
+    std::string whenStarted;
+    bool leftover = true;
+
+    int status = runConsoleApp(3, argv.data(), out, err, smallConfig(1), [&]() {
+        std::ifstream file(path);
+        std::getline(file, whenStarted);
+        leftover = access((path + ".tmp").c_str(), F_OK) == 0;
+    });
+    std::remove(path.c_str());
+
+    REQUIRE(status == 0);
+    REQUIRE(whenStarted == "earlier recording");
+    REQUIRE_FALSE(leftover);
 }
 
 TEST_CASE("Any other arguments print the usage and exit with status 2", "[app]") {

@@ -8,8 +8,13 @@
 #include <chrono>
 #include <algorithm>
 #include <climits>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <exception>
+#include <filesystem>
+#include <fstream>
+#include <memory>
 #include <random>
 
 MicrobiomeApplication::MicrobiomeApplication() : MicrobiomeApplication(AppConfig(), std::cout) {
@@ -29,16 +34,15 @@ bool MicrobiomeApplication::run() {
         *out << "Running simulation " << i + 1 << " of " << config.getNumSimulations() << std::endl;
         Simulation simulation(&config, i + 1, "Simulation " + std::to_string(i + 1));
         // --record captures the first simulation only, so one file holds one history.
-        UsdRecording* recording = nullptr;
+        std::unique_ptr<UsdRecording> recording;
         if (i == 0 && !recordPath.empty()) {
-            recording = new UsdRecording();
-            simulation.setRecording(recording);
+            recording = std::make_unique<UsdRecording>();
+            simulation.setRecording(recording.get());
         }
         simulation.run();
         if (recording != nullptr) {
             recording->write(recordPath);
             *out << "Recorded " << recording->getTicksRecorded() << " ticks of simulation 1 to " << recordPath << std::endl;
-            delete recording;
         }
         results.push_back(Result(&simulation));
     }
@@ -157,6 +161,23 @@ bool parseSeed(const char* text, unsigned& seed) {
     return true;
 }
 
+// Whether a recording can be written to this path, checked before simulating
+// since the recording is only written once the first simulation has ended. The
+// writer fills <path>.tmp and renames it to <path>, so that is the file tried
+// here; whatever is already at <path> is left alone.
+bool canRecordTo(const std::string& path) {
+    std::error_code error;
+    if (std::filesystem::is_directory(path, error)) {
+        return false;
+    }
+    const std::string temporary = path + ".tmp";
+    const bool writable = std::ofstream(temporary, std::ios::binary | std::ios::trunc).good();
+    if (writable) {
+        std::remove(temporary.c_str());
+    }
+    return writable;
+}
+
 // A different seed for every launch when --seed is not given.
 unsigned randomSeed() {
     unsigned seed = static_cast<unsigned>(std::chrono::system_clock::now().time_since_epoch().count());
@@ -203,6 +224,10 @@ int runConsoleApp(int argc, char** argv, std::ostream& out, std::ostream& err,
         err << "--record cannot be combined with --colony" << std::endl;
         return 2;
     }
+    if (!recordPath.empty() && !canRecordTo(recordPath)) {
+        err << "Cannot write a recording to " << recordPath << std::endl;
+        return 1;
+    }
     if (colonyGiven) {
         config.setColonyScenarioEnabled(true);
         config.setColonyNutrientRich(colonyRich);
@@ -221,5 +246,11 @@ int runConsoleApp(int argc, char** argv, std::ostream& out, std::ostream& err,
 
     MicrobiomeApplication microbiomeApplication(config, out);
     microbiomeApplication.setRecordPath(recordPath);
-    return microbiomeApplication.run() ? 0 : 1;
+    try {
+        return microbiomeApplication.run() ? 0 : 1;
+    } catch (const std::exception& error) {
+        // e.g. the disk filled up, or the --record path stopped being writable
+        err << error.what() << std::endl;
+        return 1;
+    }
 }
