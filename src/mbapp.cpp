@@ -201,7 +201,8 @@ int runConsoleApp(int argc, char** argv, std::ostream& out, std::ostream& err,
     bool seedGiven = false;
     unsigned seed = 0;
     for (int i = 1; i < argc; i++) {
-        if (std::strcmp(argv[i], "--record") == 0 && i + 1 < argc) {
+        // An empty path (say, an unset shell variable) would otherwise record nothing, silently.
+        if (std::strcmp(argv[i], "--record") == 0 && i + 1 < argc && argv[i + 1][0] != '\0') {
             recordPath = argv[++i];
         }
         else if (std::strcmp(argv[i], "--seed") == 0 && i + 1 < argc && parseSeed(argv[i + 1], seed)) {

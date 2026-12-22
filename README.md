@@ -326,7 +326,8 @@ Every living microorganism and every piece of biomatter is an entity at its grid
 and `timesEaten`. The stage carries the `alive` and `dead` counts and the `totalEnergy` per tick.
 The other simulations run as before. Without `--record` nothing is recorded and the app behaves
 exactly as it always has. If the path cannot be written, `mb_app` says so on stderr and exits with
-status 1 before running any simulation. Add `--seed <N>` to record the same run again (see the
+status 1 before running any simulation; an empty path prints the usage and exits with status 2.
+Add `--seed <N>` to record the same run again (see the
 console app's defaults above).
 
 The recording is written by [usd-recorder](https://github.com/Preponderous-Software/usd-recorder)'s
