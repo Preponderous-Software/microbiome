@@ -225,6 +225,8 @@ TEST_CASE("Any other arguments print the usage and exit with status 2", "[app]")
     std::vector<std::vector<std::string>> invalid = {
         {"--bogus"},
         {"--record"},
+        {"--record", ""},
+        {"--record", "", "--colony", "poor"},
         {"--seed"},
         {"--seed", "abc"},
         {"--seed", ""},
