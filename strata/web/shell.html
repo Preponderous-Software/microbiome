@@ -256,10 +256,36 @@
   const carryOn = document.getElementById('carryOn');
   const pad = document.getElementById('pad');
   const dashBtn = document.getElementById('dash');
+  // Arcade milestones: how far a visit got in survival mode, each announced
+  // once a page load. Nothing outside the arcade listens, and it only reads.
+  // (strata/test/milestones.cjs runs this block.)
+  // BEGIN milestones
+  const announced = new Set();
+  let diedWithHeirs = false;
+  function milestones(st, divisions, kills) {
+    try {
+      const at = {
+        'became-cell': st === 1,
+        'first-division': st > 0 && divisions >= 1,
+        'first-kill': st > 0 && kills >= 1,
+        'lived-on': st === 1 && diedWithHeirs,
+        'fifth-division': st > 0 && divisions >= 5,
+      };
+      if (st === 2) diedWithHeirs = true;
+      if (st === 0) diedWithHeirs = false;  // a new chamber, or let go
+      for (const id of Object.keys(at)) {
+        if (!at[id] || announced.has(id)) continue;
+        announced.add(id);
+        window.dispatchEvent(new CustomEvent('arcade:reached', { detail: id }));
+      }
+    } catch (e) {}
+  }
+  // END milestones
   function syncPlayer() {
     const st = call('mb_player_state', 'number', [], []);
     if (st === null) return;
     playerState = st;
+    milestones(st, call('mb_player_divisions', 'number', [], []), call('mb_player_kills', 'number', [], []));
     const embodiedAs = st === 1 ? call('mb_player_species', 'number', [], []) : -1;
     pad.hidden = st !== 1;
     carryOn.hidden = st !== 2;

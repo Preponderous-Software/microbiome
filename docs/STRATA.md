@@ -278,6 +278,11 @@ The browser page adds `mb_embody`, `mb_steer`, `mb_dash`, `mb_toxin`,
 `mb_player_x` and `mb_player_y`; a drag on the canvas becomes a joystick
 (with a 10 px dead zone) while a cell is embodied.
 
+The page also announces its arcade milestones (`became-cell`, `first-division`,
+`first-kill`, `lived-on` and `fifth-division`) as `arcade:reached` events, each
+once a page load, reading `mb_player_divisions` and `mb_player_kills`
+(`strata/test/milestones.cjs`). Nothing outside arcade listens.
+
 ## Known gaps
 
 - No mutation or horizontal gene transfer yet (RESEARCH.md §5); species are

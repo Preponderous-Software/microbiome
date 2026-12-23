@@ -540,6 +540,11 @@ EMSCRIPTEN_KEEPALIVE int mb_player_state() {
     if (p.cause == DeathCause::None) return 0;
     return g_app->env->lineageAlive() > 0 ? 2 : 3;
 }
+// Divisions and kills (amoebae and rivals) of the run, for the page's arcade milestones.
+EMSCRIPTEN_KEEPALIVE int mb_player_divisions() { return g_app ? g_app->env->player().divisions : 0; }
+EMSCRIPTEN_KEEPALIVE int mb_player_kills() {
+    return g_app ? g_app->env->player().amoebaeKilled + g_app->env->player().rivalsKilled : 0;
+}
 EMSCRIPTEN_KEEPALIVE int mb_player_species() { return g_app ? static_cast<int>(g_app->env->player().species) : 0; }
 // Forgets every held key and the joystick: the page calls this when the
 // canvas loses focus, since a key released elsewhere never sends its key-up.
